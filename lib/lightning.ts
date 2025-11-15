@@ -1,3 +1,29 @@
+import { getReceiverPubkey, validatePaymentAmount } from './x402-config'
+
+/**
+ * X402 Invoice Response from native module
+ */
+interface X402Invoice {
+  id: string
+  memo: string
+  amount_sats: number
+  receiver_pubkey?: string
+  preimage: string
+  preimage_hash: string
+  bolt11?: string
+  expiry?: number
+}
+
+/**
+ * X402 Payment Verification Response
+ */
+interface X402VerificationResponse {
+  status: 'Ok' | 'InvalidSignature' | 'Underpaid' | 'Expired' | 'Error'
+  code: number
+  message: string
+  txid?: string
+}
+
 /**
  * Lightning Payment Types and Interfaces
  */
@@ -9,6 +35,8 @@ export interface LightningInvoice {
   paid: boolean
   paymentHash: string
   paymentRequest: string // BOLT11 invoice string
+  preimage?: string // X402 preimage for verification
+  receiverPubkey?: string // Lightning node receiving the payment
 }
 
 export interface WalletState {
@@ -29,55 +57,117 @@ export interface Transaction {
 }
 
 /**
- * Mock Lightning Address Format
- * In production, this would integrate with LNURL or Lightning Address protocol
+ * Generate Lightning Invoice using X402 SDK (Server-side only)
+ * Creates a real Lightning invoice with preimage and optional BOLT11
+ *
+ * NOTE: This function uses a native Node module and can only run on the server.
+ * For client-side usage, call the API route instead.
  */
 export const generateLightningInvoice = (
   satAmount: number,
   contentTitle: string,
   expiryMinutes: number = 15
 ): LightningInvoice => {
-  const id = Math.random().toString(36).substring(2, 11)
-  const paymentHash = Math.random().toString(16).substring(2, 66)
+  // Validate payment amount
+  const validation = validatePaymentAmount(satAmount)
+  if (!validation.valid) {
+    throw new Error(validation.error || 'Invalid payment amount')
+  }
 
-  return {
-    id,
-    satAmount,
-    description: `Payment for: ${contentTitle}`,
-    expiresAt: new Date(Date.now() + expiryMinutes * 60 * 1000),
-    paid: false,
-    paymentHash,
-    // Mock BOLT11 invoice format (lnbc<amount>)
-    paymentRequest: `lnbc${satAmount}n1p${paymentHash}`,
+  // Check if running in browser
+  if (typeof window !== 'undefined') {
+    throw new Error('x402 native module can only be used on the server. Use API route instead.')
+  }
+
+  try {
+    // Import x402 native module (server-side only)
+    const { createInvoice } = require('lightning-x402')
+
+    // Get configured receiver pubkey (optional)
+    const receiverPubkey = getReceiverPubkey()
+
+    // Log environment setup
+    console.log('🔧 Generating invoice with config:', {
+      receiverPubkey: receiverPubkey?.substring(0, 10) + '...',
+      hasLndUrl: !!process.env.LND_REST_URL,
+      hasLndMacaroon: !!process.env.LND_MACAROON,
+      hasLndMacaroonPath: !!process.env.LND_MACAROON_PATH,
+      lndUrl: process.env.LND_REST_URL,
+      macaroonPath: process.env.LND_MACAROON_PATH
+    })
+
+    // Create invoice using x402 SDK
+    const memo = `Payment for: ${contentTitle}`
+    const invoiceJSON = createInvoice(memo, satAmount, receiverPubkey)
+    const x402Invoice: X402Invoice = JSON.parse(invoiceJSON)
+
+    console.log('📄 X402 Invoice response:', {
+      id: x402Invoice.id,
+      amount: x402Invoice.amount_sats,
+      hasBolt11: !!x402Invoice.bolt11,
+      bolt11Length: x402Invoice.bolt11?.length || 0,
+      bolt11Preview: x402Invoice.bolt11?.substring(0, 30) + '...'
+    })
+
+    // Convert x402 invoice to LightningInvoice format
+    return {
+      id: x402Invoice.id,
+      satAmount: x402Invoice.amount_sats,
+      description: x402Invoice.memo,
+      expiresAt: new Date(Date.now() + expiryMinutes * 60 * 1000),
+      paid: false,
+      paymentHash: x402Invoice.preimage_hash,
+      paymentRequest: x402Invoice.bolt11 || `lnbc${satAmount}n1p${x402Invoice.preimage_hash}`,
+      preimage: x402Invoice.preimage,
+      receiverPubkey: x402Invoice.receiver_pubkey,
+    }
+  } catch (error) {
+    console.error('❌ Error generating x402 invoice:', error)
+    throw new Error('Failed to generate Lightning invoice')
   }
 }
 
 /**
- * Simulate Lightning payment processing
- * In production, this would:
- * 1. Create LNURL payment request
- * 2. Poll for payment status
- * 3. Verify payment on blockchain
+ * Process and verify Lightning payment using X402 SDK
+ * Verifies payment amount against the invoice
  */
 export const processLightningPayment = async (
   invoice: LightningInvoice,
+  paidAmount: number,
   onStatusChange?: (status: 'pending' | 'confirmed' | 'failed') => void
 ): Promise<boolean> => {
   try {
     onStatusChange?.('pending')
 
-    // Simulate payment processing delay
+    // Simulate payment processing delay (user scanning QR, paying, etc.)
     await new Promise(resolve => setTimeout(resolve, 2000))
 
-    // In production, check payment status via Lightning Network
-    // For now, simulate successful payment (90% success rate)
-    const success = Math.random() > 0.1
+    // Import x402 native module
+    const { verifyPayment } = require('lightning-x402')
 
-    if (success) {
+    // Create x402 invoice object for verification
+    const x402InvoiceData = {
+      id: invoice.id,
+      memo: invoice.description,
+      amount_sats: invoice.satAmount,
+      receiver_pubkey: invoice.receiverPubkey,
+      preimage: invoice.preimage,
+      preimage_hash: invoice.paymentHash,
+      bolt11: invoice.paymentRequest.startsWith('lnbc') ? invoice.paymentRequest : undefined,
+    }
+
+    // Verify payment using x402 SDK
+    const verificationJSON = verifyPayment(JSON.stringify(x402InvoiceData), paidAmount)
+    const verification: X402VerificationResponse = JSON.parse(verificationJSON)
+
+    // Check verification status
+    if (verification.status === 'Ok') {
       onStatusChange?.('confirmed')
+      console.log('✅ Payment verified:', verification.message, 'TxID:', verification.txid)
       return true
     } else {
       onStatusChange?.('failed')
+      console.error('❌ Payment verification failed:', verification.message)
       return false
     }
   } catch (error) {

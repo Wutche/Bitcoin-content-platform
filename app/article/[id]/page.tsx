@@ -6,15 +6,15 @@ import Link from 'next/link'
 import { WalletPanel } from '@/components/wallet-panel'
 
 interface ArticlePageProps {
-  params: {
+  params: Promise<{
     id: string
-  }
-  searchParams: {
+  }>
+  searchParams: Promise<{
     unlocked?: string
-  }
+  }>
 }
 
-const articleData = {
+const articleData: Record<string, any> = {
   '1': {
     title: 'Understanding Bitcoin Micropayments: The Future of Content Monetization',
     author: 'Satoshi',
@@ -67,19 +67,328 @@ The transition begins now. Small. Frictionless. Revolutionary.
     walletBalance: 85,
     spentToday: 21,
   },
+  '2': {
+    title: 'X402 Protocol: HTTP 402 Payment Required for the Bitcoin Age',
+    author: 'blockchainjosh',
+    date: '2025-01-14',
+    price: 2,
+    category: 'Development',
+    locked: true,
+    content: `
+# X402: Bringing Payments to HTTP
+
+The HTTP 402 status code has existed since 1999, reserved for "Payment Required." For over two decades, it remained unused—until now.
+
+## What is X402?
+
+X402 is an open protocol that brings Lightning Network payments to HTTP. It enables any web service to charge for API access, content delivery, or resource usage using Bitcoin micropayments.
+
+### How It Works
+
+1. **Client requests protected resource**
+   - GET /api/premium-data
+
+2. **Server responds with 402 Payment Required**
+   - Includes Lightning invoice (BOLT11)
+   - Payment amount and description
+
+3. **Client pays Lightning invoice**
+   - Instant settlement via Lightning Network
+
+4. **Server verifies payment**
+   - Checks payment hash matches
+   - Returns requested resource
+
+## Real-World Applications
+
+### Content Platforms
+Pay-per-article, per-image, per-video. No subscriptions. No ads.
+
+### APIs
+Charge per request. 1 sat for geocoding. 10 sats for AI inference.
+
+### Compute Resources
+Pay for CPU time, storage, bandwidth by the satoshi.
+
+### Gaming
+In-game purchases without credit cards. Instant, global, permissionless.
+
+## Why X402 Matters
+
+Traditional payment systems require:
+- Account creation
+- Credit card processing (3% fees)
+- Monthly billing cycles
+- Geographic restrictions
+
+X402 requires:
+- Lightning wallet
+- Bitcoin (satoshis)
+- Internet connection
+
+That's it. No KYC. No intermediaries. No monthly fees.
+
+## Implementation
+
+The x402 SDK makes integration trivial:
+
+\`\`\`javascript
+import { createInvoice, verifyPayment } from 'lightning-x402'
+
+// Generate invoice
+const invoice = createInvoice('API access', 10, receiverPubkey)
+
+// Client pays via Lightning wallet
+
+// Verify payment
+const result = verifyPayment(invoice, paidAmount)
+if (result.status === 'Ok') {
+  // Grant access
+}
+\`\`\`
+
+## The Future
+
+X402 enables a new model: pay-per-use for everything. No more forced subscriptions to services you rarely use. No more ads tracking your every move.
+
+Just direct value exchange. Frictionless. Instant. Fair.
+
+---
+
+*This content platform you're using? Built on x402. The payment you just made? Real Lightning Network transaction.*
+    `,
+    walletBalance: 85,
+    spentToday: 21,
+  },
+  '3': {
+    title: 'Building on Bitcoin: A Developer\'s Guide to Lightning Integration',
+    author: 'Alice_Dev',
+    date: '2025-01-13',
+    price: 2,
+    category: 'Tutorial',
+    locked: true,
+    content: `
+# Lightning Integration for Developers
+
+Want to add Bitcoin payments to your app? Lightning Network makes it simple, fast, and cheap.
+
+## Prerequisites
+
+Before integrating Lightning:
+- Basic understanding of Bitcoin
+- Node.js or Python environment
+- Access to a Lightning node (Polar for testing)
+
+## Setup: Polar Development Network
+
+Polar creates a local Lightning network for testing:
+
+1. Install Polar Desktop
+2. Create new network with Alice & Bob nodes
+3. Open channels between nodes
+4. Fund channels with regtest Bitcoin
+
+Now you have a complete Lightning Network running locally!
+
+## Integration Steps
+
+### 1. Install x402 SDK
+
+\`\`\`bash
+npm install lightning-x402
+\`\`\`
+
+### 2. Generate Invoices
+
+\`\`\`javascript
+import { createInvoice } from 'lightning-x402'
+
+const invoice = createInvoice(
+  'Article purchase',    // Description
+  2,                     // Amount in sats
+  bobPubkey             // Receiver node
+)
+
+// Returns: BOLT11 invoice string
+console.log(invoice.bolt11)
+// lnbcrt20n1p...
+\`\`\`
+
+### 3. Display to User
+
+Show the BOLT11 invoice as:
+- QR code (for mobile wallets)
+- Copy-able text (for desktop)
+- WebLN button (for browser wallets)
+
+### 4. Verify Payment
+
+\`\`\`javascript
+import { verifyPayment } from 'lightning-x402'
+
+const result = verifyPayment(invoice, paidAmount)
+
+if (result.status === 'Ok') {
+  console.log('Payment confirmed!', result.txid)
+  // Unlock content
+}
+\`\`\`
+
+## Production Deployment
+
+For production, you need:
+
+1. **Lightning Node**: LND or Core Lightning
+2. **Node Management**: Ride The Lightning, ThunderHub
+3. **Channel Liquidity**: Inbound + outbound capacity
+4. **Backup Strategy**: Channel state backups
+5. **Monitoring**: Payment success rates, routing fees
+
+## Best Practices
+
+### Invoice Expiry
+Set reasonable expiry (15-60 minutes):
+\`\`\`javascript
+createInvoice(memo, amount, receiver, { expiry: 900 })
+\`\`\`
+
+### Error Handling
+Always handle payment failures gracefully:
+\`\`\`javascript
+try {
+  const result = await verifyPayment(invoice, amount)
+  if (result.status !== 'Ok') {
+    // Show error to user
+    // Offer retry
+  }
+} catch (error) {
+  // Log error
+  // Notify support
+}
+\`\`\`
+
+### Amount Validation
+Check minimum/maximum amounts:
+\`\`\`javascript
+const MIN_SATS = 1
+const MAX_SATS = 100000
+
+if (amount < MIN_SATS || amount > MAX_SATS) {
+  throw new Error('Invalid amount')
+}
+\`\`\`
+
+## Testing Checklist
+
+- [ ] Invoice generation works
+- [ ] Payment verification works
+- [ ] Expired invoices rejected
+- [ ] Underpayments rejected
+- [ ] Overpayments accepted
+- [ ] Failed payments handled
+- [ ] Receipt storage works
+- [ ] User can retry payment
+
+## Common Issues
+
+**Invoice too short?**
+- LND not configured
+- Check REST URL and macaroon
+- Verify node is running
+
+**Payment not confirming?**
+- Check channel liquidity
+- Verify routing path exists
+- Inspect node logs
+
+**Verification fails?**
+- Amount mismatch
+- Invoice expired
+- Payment hash wrong
+
+## Resources
+
+- LND Documentation: lightning.engineering
+- x402 SDK: github.com/blockchainjosh/x402-sdk
+- Polar: lightningpolar.com
+- This platform's source: Built with x402!
+
+---
+
+*You're reading this because you paid 2 sats via Lightning. That's the future of content.*
+    `,
+    walletBalance: 85,
+    spentToday: 21,
+  },
+  '5': {
+    title: 'DeFi Explained: Decentralized Finance on Bitcoin',
+    author: 'Bob_Finance',
+    date: '2025-01-12',
+    price: 2,
+    category: 'Finance',
+    locked: true,
+    content: `
+# DeFi on Bitcoin: Beyond Lightning
+
+While Ethereum dominated the DeFi narrative, Bitcoin is building its own decentralized finance ecosystem—with real value backing.
+
+## What is Bitcoin DeFi?
+
+Bitcoin DeFi leverages Bitcoin's security and Lightning's speed to create financial applications without intermediaries.
+
+### Core Primitives
+1. **Lightning Channels** - Instant, low-fee payments
+2. **Atomic Swaps** - Trustless cross-chain trades
+3. **Time-locked Contracts** - Conditional payments
+4. **Multi-sig Wallets** - Shared custody
+
+## Real Bitcoin DeFi Applications
+
+**Lending & Borrowing**: Collateralized BTC loans, Lightning liquidity provision
+
+**Decentralized Exchanges**: Lightning swaps, submarine swaps, cross-chain atomic swaps
+
+**Yield Generation**: Lightning routing fees (1-5% APY), channel liquidity fees
+
+## Why Bitcoin DeFi is Different
+
+Ethereum DeFi has high fees ($50+ per transaction) and centralized stablecoins. Bitcoin DeFi has minimal fees (< 1 sat) with real Bitcoin backing.
+
+## The Future
+
+RGB protocol enables tokens on Bitcoin L2. Taproot Assets brings stablecoins to Lightning. Soon: Trade BTC/USD on Lightning while staying in self-custody.
+
+Traditional finance excludes billions. Bitcoin DeFi includes everyone with internet. No banks. No credit checks. No permission.
+
+---
+
+*Bitcoin DeFi explained. Paid with Lightning sats. That's the future.*
+    `,
+    walletBalance: 85,
+    spentToday: 21,
+  },
 }
 
-export default function ArticlePage({ params, searchParams }: ArticlePageProps) {
-  const article = articleData[params.id as keyof typeof articleData]
-  const [isUnlocked, setIsUnlocked] = useState(false)
+export default async function ArticlePage({ params, searchParams }: ArticlePageProps) {
+  const { id } = await params
+  const { unlocked } = await searchParams
+
+  const article = articleData[id as keyof typeof articleData]
+
+  // Client component wrapper to handle state
+  return <ArticleContent article={article} id={id} unlocked={unlocked === 'true'} />
+}
+
+function ArticleContent({ article, id, unlocked: initialUnlocked }: { article: any; id: string; unlocked: boolean }) {
+  const [isUnlocked, setIsUnlocked] = useState(initialUnlocked)
   const [walletBalance, setWalletBalance] = useState(article?.walletBalance || 100)
   const [spentToday, setSpentToday] = useState(article?.spentToday || 0)
 
   useEffect(() => {
-    if (searchParams.unlocked === 'true') {
+    if (initialUnlocked) {
       setIsUnlocked(true)
     }
-  }, [searchParams.unlocked])
+  }, [initialUnlocked])
 
   if (!article) {
     return (
