@@ -1,0 +1,14 @@
+[00:00:00.784] Server  LOG      ✓ Ready in 520ms
+[00:00:04.276] Server  LOG      ○ Compiling /article/[id] ...
+[00:00:08.582] Browser INFO    %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[00:00:08.582] Browser ERROR   %s is an async Client Component. Only Server Components can be async at the moment. This error is often caused by accidentally adding `'use client'` to a module that was originally written for the server. <ArticlePage>
+[00:00:08.735] Browser ERROR   A component was suspended by an uncached promise. Creating promises inside a Client Component or hook is not yet supported, except via a Suspense-compatible library or framework.
+[00:00:08.860] Browser LOG     eth getParams aLqE9hLjIWNH5Yo3W45hn
+[00:00:09.401] Browser LOG     %c[Vercel Web Analytics]%c Debug mode is enabled by default in development. No requests will be sent to the server. color: rgb(120, 120, 120) color: inherit
+[00:00:09.401] Browser LOG     %c[Vercel Web Analytics]%c Running queued event color: rgb(120, 120, 120) color: inherit pageview {"path":"/article/2","route":"/article/[id]"}
+[00:00:09.401] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/article/2?unlocked=true color: rgb(120, 120, 120) color: inherit {"dp":"/article/[id]","o":"http://localhost:3000/article/2?unlocked=true","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763205709143}
+[00:00:10.759] Browser LOG     Nightly: Overwrites EVM default provider
+[00:00:10.759] Browser WARN    Unable to redefine window.ethereum: {}
+[00:00:20.064] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/ color: rgb(120, 120, 120) color: inherit {"dp":"/","o":"http://localhost:3000/","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763205720243}
+[00:00:26.023] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/creator color: rgb(120, 120, 120) color: inherit {"dp":"/creator","o":"http://localhost:3000/creator","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763205726201}
+[00:00:34.350] Browser LOG     %c[Vercel Web Analytics]%c [pageview] http://localhost:3000/ color: rgb(120, 120, 120) color: inherit {"dp":"/","o":"http://localhost:3000/","sdkn":"@vercel/analytics/next","sdkv":"1.5.0","sv":"0.1.3","ts":1763205734531}
